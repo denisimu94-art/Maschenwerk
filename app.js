@@ -84,10 +84,13 @@
     clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 4000);
   }
   let snackUndo = null;
-  function snack(text, undo) {
+  // Counting only flashes it briefly (the minus button undoes too); deleting keeps it longer.
+  function snack(text, undo, ms = 4000) {
     $('snackText').textContent = text; snackUndo = undo; $('snack').classList.add('show');
-    clearTimeout(snack.h); snack.h = setTimeout(() => { $('snack').classList.remove('show'); snackUndo = null; }, 4000);
+    clearTimeout(snack.h); snack.h = setTimeout(hideSnack, ms);
   }
+  function hideSnack() { clearTimeout(snack.h); $('snack').classList.remove('show'); snackUndo = null; }
+  $('contentWrap').addEventListener('pointerdown', hideSnack);   // touching the pattern clears the view
   $('snackUndo').onclick = () => { const u = snackUndo; snackUndo = null; $('snack').classList.remove('show'); if (u) u(); };
 
   const fmtDay = (ts) => {
@@ -278,7 +281,7 @@
     if (how === 'up') {
       vibrate(25);
       const num = $('cNum'); num.classList.remove('bump'); void num.offsetWidth; num.classList.add('bump');
-      snack('Runde ' + p.count + (p.total ? ' von ' + p.total : ''), () => setCount(before, 'undo'));
+      snack('Runde ' + p.count + (p.total ? ' von ' + p.total : ''), () => setCount(before, 'undo'), 1500);
       if (p.total && p.count === p.total) toast('Geschafft! Alle ' + p.total + ' Runden. 🎉');
     }
     checkRoundNotes(how === 'up');
