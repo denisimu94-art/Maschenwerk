@@ -173,6 +173,7 @@
     roundDismissed = new Set();
     setDrawMode(false); closeNotes();
     renderCounter(); renderCounter2(); renderNotes(); renderRoundNotes(); updateMarkerBtn();
+    applyCounterPlace();
     resetZoom();
     showLoading();
     startTimer(); keepAwake();
@@ -225,10 +226,18 @@
   }
   // Panels float just above the counters, whose height depends on the second counter.
   function updateBottom() {
-    const bar = document.querySelector('.counter-bar').offsetHeight;
+    const top = $('viewer').classList.contains('counter-top');
+    const barEl = document.querySelector('.counter-bar');
+    const bar = barEl.offsetHeight;
     const c2 = $('counter2').hidden ? 0 : $('counter2').offsetHeight;
-    document.documentElement.style.setProperty('--bar', bar + 'px');
-    document.documentElement.style.setProperty('--bottom', (bar + c2) + 'px');
+    // With the counters on top, panels sit at the screen's bottom edge and the folded tab hangs below the bar.
+    document.documentElement.style.setProperty('--bar', top ? '0px' : bar + 'px');
+    document.documentElement.style.setProperty('--bottom', top ? '0px' : (bar + c2) + 'px');
+    document.documentElement.style.setProperty('--topbar', top ? barEl.getBoundingClientRect().bottom + 'px' : '0px');
+  }
+  function applyCounterPlace() {
+    $('viewer').classList.toggle('counter-top', !!ls.get('counterTop', false));
+    requestAnimationFrame(() => { updateBottom(); sizeOverlay(); redrawStrokes(); placeMarker(); });
   }
   $('prevPage').onclick = () => { if (proj && proj.page > 1) { resetZoom(); renderPage(proj.page - 1); } };
   $('nextPage').onclick = () => { if (proj && proj.page < totalPages) { resetZoom(); renderPage(proj.page + 1); } };
@@ -251,7 +260,7 @@
     $('collapsible').classList.toggle('hidden', folded);
     $('mainHeader').classList.toggle('mini', folded);
     $('btnCollapse').textContent = folded ? '▼' : '▲';
-    setTimeout(() => { sizeOverlay(); redrawStrokes(); }, 300);
+    setTimeout(() => { sizeOverlay(); redrawStrokes(); updateBottom(); }, 300);
   }
   $('btnCollapse').onclick = () => { const f = !ls.get('fold', false); ls.set('fold', f); applyFold(f); };
 
@@ -394,6 +403,7 @@
     flushTimer();
     $('setName').value = p.name; $('setTotal').value = p.total || '';
     $('setC2').checked = p.count2Show !== false; $('setWake').checked = ls.get('wake', true);
+    $('setTop').checked = !!ls.get('counterTop', false);
     $('setTime').textContent = fmtTime(p.timeMs);
     $('settings').showModal();
   };
@@ -404,6 +414,7 @@
     const show = $('setC2').checked;
     if (show !== (p.count2Show !== false)) { p.count2Show = show; if (show) p.count2Open = true; }
     ls.set('wake', $('setWake').checked);
+    if ($('setTop').checked !== !!ls.get('counterTop', false)) { ls.set('counterTop', $('setTop').checked); applyCounterPlace(); }
     if ($('setWake').checked) keepAwake(); else letSleep();
     renderCounter(); renderCounter2(); save(p);
   });

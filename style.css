@@ -201,3 +201,9 @@ dialog h3 { font: 400 17px 'Playfair Display', serif; color: var(--accent); }
 .snack.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
 .snack button { background: var(--accent); color: var(--dark); border: 0; border-radius: 16px; padding: 7px 12px; font-size: 12px; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .welcome-icons span, .c-num.bump { animation: none; } }
+
+/* counters on top (setting) */
+.counter-top .counter-bar { order: 1; box-shadow: 0 4px 20px rgba(0, 0, 0, .25); padding-bottom: 0; }
+.counter-top .counter2 { order: 2; }
+.counter-top .content-wrap { order: 3; }
+.counter-top .c2-tab { bottom: auto; top: var(--topbar, 140px); border-radius: 0 0 12px 12px; border-top: 0; border-bottom: 1px solid rgba(196, 168, 130, .4); }
