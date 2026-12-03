@@ -66,7 +66,7 @@
     const now = Date.now();
     return {
       id: uid(), name: file.name.replace(/\.[^/.]+$/, '') || 'Anleitung', fileName: file.name, size: file.size, kind, created: now, updated: now,
-      count: 0, total: 0, count2: 0, count2Name: 'Wiederholung', count2Show: true, count2Open: true,
+      count: 0, total: 0, reps: {}, count2Name: 'Wiederholung', count2Show: true, count2Open: true,
       tracker: '', entries: [], roundNotes: [], page: 1, timeMs: 0, draw: {}, marker: {}, markerOn: false,
     };
   }
@@ -75,6 +75,9 @@
     for (const k of Object.keys(d)) if (p[k] === undefined) p[k] = d[k];
     if (!Array.isArray(p.entries)) p.entries = [];
     if (!Array.isArray(p.roundNotes)) p.roundNotes = [];
+    if (!p.reps || typeof p.reps !== 'object') p.reps = {};
+    if (p.count2 > 0 && !Object.keys(p.reps).length) p.reps[p.count] = p.count2;   // the old single repeat counter belonged to the round it was in
+    delete p.count2;
     return p;
   }
 
@@ -286,7 +289,7 @@
     const p = proj; if (!p) return;
     const before = p.count;
     p.count = Math.max(0, n);
-    renderCounter(); save(p);
+    renderCounter(); renderCounter2(); save(p);
     if (how === 'up') {
       vibrate(25);
       const num = $('cNum'); num.classList.remove('bump'); void num.offsetWidth; num.classList.add('bump');
@@ -300,20 +303,26 @@
   $('cDisplay').onclick = () => setCount(proj.count + 1, 'up');
   $('cDown').onclick = () => setCount(proj.count - 1, 'down');
 
+  // The repeat counter belongs to the round: each round keeps its own number, so earlier rounds can be checked later.
+  const repOf = (p) => p.reps[p.count] || 0;
+  function setRep(p, v) { if (v > 0) p.reps[p.count] = v; else delete p.reps[p.count]; }
   function renderCounter2() {
     const p = proj; if (!p) return;
     const show = p.count2Show !== false;
     const open = show && p.count2Open !== false;
     $('counter2').hidden = !open;
     $('c2Tab').hidden = !show || open;
-    $('c2Name').textContent = p.count2Name || 'Wiederholung';
-    $('c2Num').textContent = p.count2;
-    $('c2Tab').textContent = (p.count2Name || 'Wiederholung') + ': ' + p.count2 + ' ▴';
+    $('c2Name').innerHTML = esc(p.count2Name || 'Wiederholung') + '<small>Runde ' + p.count + '</small>';
+    $('c2Num').textContent = repOf(p);
+    $('c2Tab').textContent = (p.count2Name || 'Wiederholung') + ': ' + repOf(p) + ' ▴';
     setTimeout(() => { sizeOverlay(); redrawStrokes(); placeMarker(); updateBottom(); }, 0);
   }
-  $('c2Up').onclick = () => { proj.count2++; vibrate(15); renderCounter2(); save(proj); };
-  $('c2Down').onclick = () => { if (proj.count2 > 0) { proj.count2--; renderCounter2(); save(proj); } };
-  $('c2Reset').onclick = () => { const b = proj.count2; proj.count2 = 0; renderCounter2(); save(proj); if (b) snack((proj.count2Name || 'Zähler') + ' auf 0', () => { proj.count2 = b; renderCounter2(); save(proj); }); };
+  $('c2Up').onclick = () => { setRep(proj, repOf(proj) + 1); vibrate(15); renderCounter2(); save(proj); };
+  $('c2Down').onclick = () => { if (repOf(proj) > 0) { setRep(proj, repOf(proj) - 1); renderCounter2(); save(proj); } };
+  $('c2Reset').onclick = () => {
+    const p = proj, round = p.count, b = repOf(p); setRep(p, 0); renderCounter2(); save(p);
+    if (b) snack((p.count2Name || 'Zähler') + ' auf 0', () => { if (b > 0) p.reps[round] = b; renderCounter2(); save(p); });
+  };
   $('c2Fold').onclick = () => { proj.count2Open = false; renderCounter2(); save(proj); };
   $('c2Tab').onclick = () => { proj.count2Open = true; renderCounter2(); save(proj); };
   $('c2Name').onclick = () => {
@@ -418,9 +427,9 @@
     if ($('setWake').checked) keepAwake(); else letSleep();
     renderCounter(); renderCounter2(); save(p);
   });
-  $('setReset').onclick = () => {
-    const b = proj.count; $('settings').close(); setCount(0, 'reset');
-    if (b) snack('Zähler auf 0', () => setCount(b, 'undo'));
+  $('setReset').onclick = () => {   // a fresh start clears the repeats of every round too
+    const p = proj, b = p.count, r = p.reps; $('settings').close(); p.reps = {}; setCount(0, 'reset');
+    if (b || Object.keys(r).length) snack('Zähler auf 0', () => { p.reps = r; setCount(b, 'undo'); });
   };
 
   // ---------- time per pattern (only while it's open and on screen) ----------

@@ -84,8 +84,8 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_selector('#viewer.active'); pg.wait_for_selector('#pageHolder canvas', timeout=15000); pg.wait_for_timeout(500)
     pr = proj()
     check('after reload: same pattern, page 2, everything kept',
-          pg.inner_text('#pageInfo') == '2 / 2' and pr['count'] == 4 and pr['count2'] == 2 and pr['total'] == 10 and len(pr['entries']) == 2
-          and len(pr['roundNotes']) == 1 and len(pr['draw']['1']) == 1 and pr['markerOn'] is True, json.dumps({k: pr[k] for k in ('count', 'count2', 'page', 'total')}))
+          pg.inner_text('#pageInfo') == '2 / 2' and pr['count'] == 4 and pr['reps'] == {'3': 2} and pr['total'] == 10 and len(pr['entries']) == 2
+          and len(pr['roundNotes']) == 1 and len(pr['draw']['1']) == 1 and pr['markerOn'] is True, json.dumps({k: pr[k] for k in ('count', 'reps', 'page', 'total')}))
     pg.click('#prevPage'); pg.wait_for_function("document.getElementById('pageInfo').textContent === '1 / 2'"); pg.wait_for_timeout(500)
     check('scribble and marker back on page 1', pg.evaluate("(() => { const c = document.getElementById('drawCanvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return true; return false; })()") and pg.is_visible('#marker'))
 
